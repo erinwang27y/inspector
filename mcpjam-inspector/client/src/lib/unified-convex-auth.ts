@@ -9,6 +9,7 @@ import { useAuth as useWorkOSAuth } from "@workos-inc/authkit-react";
 import { isLoopbackOAuthUrl } from "@mcpjam/sdk/browser";
 import { isLoginRequiredError } from "@/lib/auth/login-required-error";
 import { HOSTED_MODE } from "@/lib/config";
+import { isLocalFrontendPreview } from "@/lib/local-frontend-preview";
 import { pauseQueriesBeforeAuthClear } from "@/lib/auth/pause-queries-before-auth-clear";
 import { reportCaught } from "@/lib/error-reporting";
 import { useSessionRefreshStore } from "@/stores/session-refresh-store";
@@ -224,7 +225,8 @@ export function useUnifiedConvexAuth() {
   // so it must not spend from the per-IP daily guest budget. Read per render
   // rather than at module load: it is a Set lookup, and a module-level
   // constant would freeze the hostname before a test could stub it.
-  const skipGuest = shouldSkipGuestSession();
+  const localPreview = isLocalFrontendPreview();
+  const skipGuest = localPreview || shouldSkipGuestSession();
   // Refusal expiry must restart guest bootstrap: Convex stops fetching after
   // a null token, so merely hiding the refusal banner cannot reconnect it.
   const guestRefusal = useSyncExternalStore(
@@ -411,6 +413,7 @@ export function useUnifiedConvexAuth() {
 
   const getGuestAccessToken = useCallback(
     async (opts?: AuthTokenRequest): Promise<string | null> => {
+      if (localPreview) return null;
       // Convex asks for a token, gets one, and authenticates the guest —
       // the true "activated as a guest" signal. Marking HERE (rather than
       // in the resolve effect) is immune to the effect-cancel race when a
@@ -459,10 +462,13 @@ export function useUnifiedConvexAuth() {
       setGuestToken(minted);
       return activate(minted);
     },
-    [retryNonce],
+    [retryNonce, localPreview],
   );
 
   return useMemo(() => {
+    if (localPreview) {
+      return { isLoading: false, isAuthenticated: false, fetchAccessToken: getGuestAccessToken };
+    }
     if (workos.user) {
       return {
         isLoading: workos.isLoading,
@@ -488,6 +494,7 @@ export function useUnifiedConvexAuth() {
       fetchAccessToken: getGuestAccessToken,
     };
   }, [
+    localPreview,
     workos.isLoading,
     workos.user,
     getWorkosAccessToken,

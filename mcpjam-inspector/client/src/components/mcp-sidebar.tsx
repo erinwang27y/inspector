@@ -1,4 +1,5 @@
 import { useIsMemberActor } from "@/hooks/use-is-member-actor";
+import { isLocalFrontendPreview } from "@/lib/local-frontend-preview";
 import { useProjectEnvironmentsVisible } from "@/hooks/useProjectEnvironmentsEnabled";
 import * as React from "react";
 import { useMemo, useState } from "react";
@@ -629,6 +630,9 @@ export function MCPSidebar({
       // Local: the local Browser rollout, which local guests may be in too.
       [WEBMCP_INSPECTOR_FEATURE_FLAG]: webmcpInspectorEnabled === true,
       [EVENTS_FEATURE_FLAG]: eventsEnabled === true,
+      ...(isLocalFrontendPreview()
+        ? Object.fromEntries(SIDEBAR_RESOLVED_FLAG_KEYS.map((key) => [key, true]))
+        : {}),
     }),
     [
       learningEnabled,

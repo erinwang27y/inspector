@@ -7,6 +7,7 @@
  * tools sidebar UI lives in the docked `tools` pane instead.
  */
 import { useState } from "react";
+import { isLocalFrontendPreview } from "@/lib/local-frontend-preview";
 import { Wrench } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PlaygroundSkeleton } from "@/components/playground/PlaygroundSkeleton";
@@ -65,7 +66,7 @@ export function PlaygroundCenter({
     (state.firstRunComposerSeed ? PLAYGROUND_FIRST_RUN_PROMPT : undefined);
   const shouldGuideFirstPrompt = Boolean(initialComposerPrompt);
 
-  if (state.loadingState.kind === "skeleton") {
+  if (!isLocalFrontendPreview() && state.loadingState.kind === "skeleton") {
     return (
       <div className="h-full flex flex-col overflow-hidden relative">
         <PlaygroundSkeleton />
@@ -73,7 +74,7 @@ export function PlaygroundCenter({
     );
   }
 
-  if (state.loadingState.kind === "sync-timed-out") {
+  if (!isLocalFrontendPreview() && state.loadingState.kind === "sync-timed-out") {
     return (
       <EmptyState
         icon={Wrench}

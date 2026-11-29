@@ -60,6 +60,21 @@ describe("AuthRecoveryBoundary", () => {
     expect(screen.queryByTestId("app")).toBeNull();
     expect(screen.getByText("Loading")).toBeInTheDocument();
   });
+  it("renders local frontend preview through unavailable auth without granting an identity", () => {
+    vi.stubEnv("VITE_MCPJAM_FRONTEND_PREVIEW", "true");
+    vi.stubEnv("VITE_MCPJAM_HOSTED_MODE", "false");
+    try {
+      state.convexAuth = { isLoading: true, isAuthenticated: false };
+      state.refusal = refused();
+      useSessionRefreshStore.setState({ queriesPaused: true, authConfirmed: false });
+      renderBoundary();
+      expect(screen.getByTestId("app")).toBeInTheDocument();
+      expect(state.convexAuth.isAuthenticated).toBe(false);
+      expect(screen.queryByTestId("guest-refused-banner")).toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 
   it("keeps the app unmounted once the guest is refused, and says why instead of spinning", () => {
     state.refusal = refused();

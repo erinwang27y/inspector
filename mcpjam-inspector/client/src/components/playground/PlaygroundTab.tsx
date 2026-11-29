@@ -1,4 +1,5 @@
 import { PlaygroundEventsProvider } from "./events/PlaygroundEventsProvider";
+import { isLocalFrontendPreview } from "@/lib/local-frontend-preview";
 import { LocalBrowserOnboarding } from "@/components/browser/LocalBrowserOnboarding";
 import { useActiveChatSessionStore } from "@/stores/active-chat-session-store";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -518,7 +519,7 @@ export function PlaygroundTab(props: PlaygroundTabProps) {
     else panel?.expand();
   }, [isRightRailVisible, rightRailSize]);
 
-  if (playgroundState.loadingState.kind === "skeleton") {
+  if (!isLocalFrontendPreview() && playgroundState.loadingState.kind === "skeleton") {
     return (
       <div className="fixed inset-0 z-[100] bg-background">
         <LoadingScreen message="Setting things up..." />

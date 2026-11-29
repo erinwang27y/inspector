@@ -1,5 +1,6 @@
 // Must stay first; OAuth modules and SDKs retain window.fetch at load time.
 import "./lib/install-telemetry-transport";
+import { isLocalFrontendPreview } from "./lib/local-frontend-preview";
 import { promoSignInReturn } from "@/lib/promo-intent";
 import { HostedAuthEntry } from "./components/auth/hosted-auth-entry";
 import { authRefusalDiagnostics } from "./lib/auth/auth-refusal-diagnostics";
@@ -419,7 +420,7 @@ if (isInIframe) {
       }}
       // Redirect a genuinely dead session to sign-in rather than leaving
       // signed-in chrome over a de-authed connection. See the handler.
-      onRefreshFailure={handleWorkosRefreshFailure}
+      onRefreshFailure={isLocalFrontendPreview() ? undefined : handleWorkosRefreshFailure}
       /**
        * Send a returning sign-in back where it started, when something asked
        * to come back.
@@ -480,7 +481,7 @@ if (isInIframe) {
         <ConvexProviderWithAuth client={convex} useAuth={useUnifiedConvexAuth}>
           <GuestTabTransitionListener />
           {/* Above both startup gates: the outer one blocks first. */}
-          <StartupStatusTracker />
+          {!isLocalFrontendPreview() && <StartupStatusTracker />}
           <SignOutBoundary>
             <AuthRecoveryBoundary>
               <AuthBootstrap>
@@ -490,12 +491,15 @@ if (isInIframe) {
           </SignOutBoundary>
         </ConvexProviderWithAuth>
       </HostedAuthEntry>
-      <WorkosAuthUnavailableDialog />
+      {!isLocalFrontendPreview() && <WorkosAuthUnavailableDialog />}
     </AuthKitProvider>
   );
 
   // Async bootstrap to initialize session token before rendering
   async function bootstrap() {
+    if (isLocalFrontendPreview() && window.location.pathname === "/") {
+      window.history.replaceState(window.history.state, "", "/playground");
+    }
     const skipLocalSessionBootstrap =
       import.meta.env.DEV && window.location.pathname.startsWith("/__e2e/");
 
@@ -512,9 +516,15 @@ if (isInIframe) {
 
     try {
       if (!HOSTED_MODE && !skipLocalSessionBootstrap) {
-        // Initialize session token BEFORE rendering in local mode.
-        await initializeSessionToken();
-        console.log("[Auth] Session token initialized");
+        // Frontend preview must render even when the local API is unavailable.
+        if (isLocalFrontendPreview()) {
+          void initializeSessionToken().catch(() => {
+            console.warn("Local API session unavailable; frontend preview remains open.");
+          });
+        } else {
+          await initializeSessionToken();
+          console.log("[Auth] Session token initialized");
+        }
       } else {
         console.log(
           "[Auth] Hosted mode active, skipping session token bootstrap",
@@ -544,7 +554,7 @@ if (isInIframe) {
     // init (MJ-015); the fetch is bounded and resolves to null on any failure.
     const [, serverFeatureFlags] = await Promise.all([
       preloadPosthogBundledExtensions(),
-      loadBootstrapFeatureFlags(),
+      isLocalFrontendPreview() ? Promise.resolve(null) : loadBootstrapFeatureFlags(),
     ]);
 
     root.render(

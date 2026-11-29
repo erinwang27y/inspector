@@ -60,6 +60,20 @@ describe("useUnifiedConvexAuth", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
+
+  it("keeps local frontend preview signed out and usable without minting a cloud guest", async () => {
+    vi.stubEnv("VITE_MCPJAM_FRONTEND_PREVIEW", "true");
+    vi.stubEnv("VITE_MCPJAM_HOSTED_MODE", "false");
+    mockState.workos.isLoading = true;
+    mockState.getCachedGuestSession.mockReturnValue({ token: "old-guest-token" });
+    const { result } = renderHook(() => useUnifiedConvexAuth());
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.isAuthenticated).toBe(false);
+    expect(await result.current.fetchAccessToken()).toBeNull();
+    expect(mockState.getOrCreateGuestSessionOrThrow).not.toHaveBeenCalled();
+    expect(mockState.workos.getAccessToken).not.toHaveBeenCalled();
   });
 
   it("retries guest session bootstrap after a transient miss", async () => {

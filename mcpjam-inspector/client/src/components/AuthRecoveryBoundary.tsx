@@ -1,4 +1,5 @@
 import { useSyncExternalStore, type ReactNode } from "react";
+import { isLocalFrontendPreview } from "@/lib/local-frontend-preview";
 import { useConvexAuth } from "convex/react";
 import { useSessionRefreshStore } from "@/stores/session-refresh-store";
 import { shouldSkipGuestSession } from "@/lib/vanity-landing-hosts";
@@ -29,6 +30,7 @@ export function AuthRecoveryBoundary({
     getGuestSessionRefusal,
     () => null,
   );
+  if (isLocalFrontendPreview()) return children;
   if (
     isLoading ||
     (!isAuthenticated && !shouldSkipGuestSession()) ||

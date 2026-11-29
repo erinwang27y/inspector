@@ -62,6 +62,7 @@ import {
   subscribeApiContext,
 } from "@/lib/apis/web/context";
 import { HOSTED_MODE } from "@/lib/config";
+import { isLocalFrontendPreview } from "@/lib/local-frontend-preview";
 import type {
   ExecuteToolInspectorCommand,
   RenderToolResultInspectorCommand,
@@ -1135,7 +1136,7 @@ export function usePlaygroundState(options: UsePlaygroundStateOptions) {
   }, [onboarding.markOnboardingShown, shouldMarkFirstRunNuxShown]);
 
   const loadingState: PlaygroundLoadingState =
-    wantsFirstRunSkeleton && !firstRunSkeletonTimedOut
+    !isLocalFrontendPreview() && wantsFirstRunSkeleton && !firstRunSkeletonTimedOut
       ? { kind: "skeleton" }
       : !serverConfig && isServerSyncing && syncTimedOut
       ? { kind: "sync-timed-out" }

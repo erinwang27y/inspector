@@ -1,4 +1,5 @@
 import { PromoRedemptionPage } from "./components/promo/PromoRedemptionPage";
+import { isLocalFrontendPreview } from "./lib/local-frontend-preview";
 import { AccessRequestPage } from "./components/access-requests/AccessRequestPage";
 import { LegacyEvalRedirect } from "./components/routing/legacy-eval-redirect";
 import { LegacyEvalCaseRedirect } from "./components/routing/legacy-eval-case-redirect";
@@ -428,6 +429,7 @@ function routeChildFor(
   return {
     ...(isIndex ? { index: true as const } : { path: route.path }),
     ...rendered,
+    ...(isLocalFrontendPreview() ? { errorElement: <RouteErrorScreen /> } : {}),
   };
 }
 

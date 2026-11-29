@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { isLocalFrontendPreview } from "@/lib/local-frontend-preview";
 import { useFeatureFlagEnabled } from "@/lib/feature-flags";
 import { useIsMemberActor } from "@/hooks/use-is-member-actor";
 import { GuestSignInMessage } from "@/components/auth/GuestSignInMessage";
@@ -12,7 +13,7 @@ export function PricingFeatureSignInGate({
 }) {
   const enabled =
     useFeatureFlagEnabled("pricing-feature-signin-required") === true;
-  if (!enabled) return children;
+  if (!enabled || isLocalFrontendPreview()) return children;
   return <SignedInFeature feature={feature}>{children}</SignedInFeature>;
 }
 

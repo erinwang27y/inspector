@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { isLocalFrontendPreview } from "@/lib/local-frontend-preview";
 import { useInspectorAuth } from "@/hooks/use-inspector-auth";
 import { CircleAlert } from "lucide-react";
 import { Button } from "@mcpjam/design-system/button";
@@ -24,7 +25,7 @@ export function GuestSessionRefusedBanner() {
   );
   const { user, signIn } = useInspectorAuth();
 
-  if (!refusal || user) return null;
+  if (!refusal || user || isLocalFrontendPreview()) return null;
 
   const handleSignIn = () => {
     track("login_button_clicked", { location: "guest_session_refused" });

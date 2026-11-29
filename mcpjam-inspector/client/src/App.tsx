@@ -3,6 +3,8 @@ import {
   useCallbackProjectReturnRecovery,
 } from "./lib/callback-project-return";
 import { serverHasSignIn } from "./components/connection/server-auth";
+import { isLocalFrontendPreview } from "./lib/local-frontend-preview";
+import { LocalFrontendPreview } from "./components/LocalFrontendPreview";
 import { projectTransitionRecovery } from "./lib/auth/project-transition-recovery";
 import { useProjectTransitionRecovery } from "./hooks/use-project-transition-recovery";
 import { PricingFeatureSignInGate } from "./components/billing/PricingFeatureSignInGate";
@@ -1953,6 +1955,7 @@ function useGatedFeatureGate(feature: GatedFeatureId): ReactElement | null {
   // deleted rather than kept beside this one. Two identity hooks that disagree
   // in a window neither names is how the gate drifts from the backend.
   const isMember = useIsMemberActor();
+  if (isLocalFrontendPreview()) return null;
   const isGuest = isMember === undefined ? undefined : !isMember;
 
   if (isGuest === undefined) {
@@ -5833,7 +5836,8 @@ export default function App() {
     if (
       activeTabBillingLocked &&
       activeTabBillingFeature &&
-      activeTab !== "scenarios"
+      activeTab !== "scenarios" &&
+      !isLocalFrontendPreview()
     ) {
       toast.error(
         `${formatBillingFeatureName(
@@ -5843,12 +5847,13 @@ export default function App() {
         )} plan. Upgrade the organization to continue.`,
       );
       navigateToTarget(defaultHubRoute, { replace: true });
-    } else if (activeTab === "clients" && !isAuthenticated && !isAuthLoading) {
+    } else if (!isLocalFrontendPreview() && activeTab === "clients" && !isAuthenticated && !isAuthLoading) {
       navigateToTarget(defaultHubRoute, { replace: true });
-    } else if (activeTab === "registry" && registryEnabled !== true) {
+    } else if (!isLocalFrontendPreview() && activeTab === "registry" && registryEnabled !== true) {
       navigateToTarget(defaultHubRoute, { replace: true });
     } else if (
       activeTab === "learning" &&
+      !isLocalFrontendPreview() &&
       (learningEnabled !== true || !isAuthenticated)
     ) {
       navigateToTarget(defaultHubRoute, { replace: true });
@@ -5856,6 +5861,7 @@ export default function App() {
       navigateToTarget(defaultHubRoute, { replace: true });
     } else if (
       activeTab === "compatibility" &&
+      !isLocalFrontendPreview() &&
       compatibilityEnabled === false
     ) {
       // Only bounce on an explicit `false`. While PostHog hydrates the flag is
@@ -6020,6 +6026,7 @@ export default function App() {
     (projectRouteState.status === "ready" &&
       projectRouteState.projectId === requestedFirstRunProjectId);
   const shouldRouteToFirstRunOnboarding =
+    !isLocalFrontendPreview() &&
     !isMcpOAuthCallback &&
     !isOAuthCallback &&
     !isDebugCallback &&
@@ -6653,6 +6660,7 @@ export default function App() {
     "billing",
   ].includes(activeTab);
   const announcementsEnabled =
+    !isLocalFrontendPreview() &&
     !isBareCaniuseRoute &&
     !isWorkOsLoading &&
     !isAuthLoading &&
@@ -6725,6 +6733,7 @@ export default function App() {
           surface. `bg-sidebar` overrides the primitive's `bg-background`. */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-row has-[[data-agent-dock=bottom]]:flex-col">
           <SidebarInset className="bg-sidebar flex flex-col min-h-0">
+            <LocalFrontendPreview />
             <AppChromeHeader
               // "make nux clean" (#2868) hid this on Home for everyone, but that
               // also hid guests' only Sign in / Create account affordance there

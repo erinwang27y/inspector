@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { isLocalFrontendPreview } from "@/lib/local-frontend-preview";
 import { useAuth } from "@workos-inc/authkit-react";
 import { startWorkosAuth } from "@/lib/auth/workos-auth-start";
 
@@ -18,5 +19,5 @@ export function useInspectorAuth() {
       ),
     [auth.signUp],
   );
-  return { ...auth, signIn, signUp };
+  return { ...auth, isLoading: isLocalFrontendPreview() ? false : auth.isLoading, signIn, signUp };
 }

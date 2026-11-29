@@ -1,4 +1,5 @@
 import { Outlet } from "react-router";
+import { isLocalFrontendPreview } from "@/lib/local-frontend-preview";
 import { AlertTriangle } from "lucide-react";
 import LoadingScreen from "@/components/LoadingScreen";
 import { Button } from "@mcpjam/design-system/button";
@@ -23,6 +24,7 @@ import { RequestAccessAction } from "@/components/access-requests/request-access
 export function ProjectRouteBoundary() {
   const context = useAppRouteContext();
   const state = context?.projectRouteState as ProjectRouteState | undefined;
+  if (isLocalFrontendPreview()) return <Outlet context={context} />;
 
   // No coordinator state yet (the very first commit, or a test mounting this
   // without App). Resolving is the safe reading: it renders nothing
