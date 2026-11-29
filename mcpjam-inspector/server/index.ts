@@ -48,7 +48,11 @@ import {
 import { negotiationTelemetryLogger } from "./utils/negotiation-telemetry";
 
 // Security imports
-import { generateSessionToken, validateToken } from "./services/session-token";
+import {
+  generateSessionToken,
+  getSessionToken,
+  validateToken,
+} from "./services/session-token";
 import { inspectorCommandBus } from "./services/inspector-command-bus";
 import { isAllowedHost, mayServeGuestBootstrap } from "./utils/localhost-check";
 import { getActiveTunnelDomains } from "./services/tunnel-registry";
@@ -798,10 +802,16 @@ app.get("/health", (c) => {
   });
 });
 
-// Validate a credential delivered by the launcher. Never disclose one over HTTP.
+// Local development bootstraps directly; other builds confirm the access link.
 app.get("/api/session-token", (c) => {
   c.header("Cache-Control", "no-store");
   if (HOSTED_MODE) return strictModeResponse(c, "/api/session-token");
+  if (
+    process.env.NODE_ENV === "development" &&
+    isAllowedHost(c.req.header("Host"), [])
+  ) {
+    return c.json({ ok: true, token: getSessionToken() });
+  }
   const authorization = c.req.header("X-MCP-Session-Auth");
   if (
     authorization?.startsWith("Bearer ") &&

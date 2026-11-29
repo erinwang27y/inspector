@@ -31,7 +31,7 @@ afterAll(() => {
   rmSync(resources, { recursive: true, force: true });
 });
 
-describe("session credentials are never delivered over HTTP", () => {
+describe("session credentials require access links outside local development", () => {
   const cases = [
     { Host: "localhost:6274" },
     { Host: "localhost:6274", "X-Forwarded-Host": "a.tunnels.mcpjam.com" },
@@ -54,6 +54,32 @@ describe("session credentials are never delivered over HTTP", () => {
         })
       ).status,
     ).toBe(403);
+  });
+  it("bootstraps local development without an access link", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    try {
+      const response = await app.request("/api/session-token", {
+        headers: { Host: "localhost:6274" },
+      });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ ok: true, token });
+      expect(response.headers.get("Cache-Control")).toBe("no-store");
+
+      for (const Host of ["192.168.1.50:6274", "a.tunnels.mcpjam.com"]) {
+        const remote = await app.request("/api/session-token", {
+          headers: { Host },
+        });
+        expect(remote.status).toBe(401);
+        expect((await remote.text()).includes(token)).toBe(false);
+      }
+
+      const foreignOrigin = await app.request("/api/session-token", {
+        headers: { Host: "localhost:6274", Origin: "https://evil.example" },
+      });
+      expect(foreignOrigin.status).toBe(403);
+    } finally {
+      vi.stubEnv("NODE_ENV", "test");
+    }
   });
   it("answers no other route for an unconfigured host either", async () => {
     for (const path of ["/", "/health", "/api/mcp/servers"]) {

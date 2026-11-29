@@ -67,6 +67,7 @@ import path from "path";
 import {
   generateSessionToken,
   validateToken,
+  getSessionToken,
 } from "./services/session-token.js";
 import {
   mayServeGuestBootstrap,
@@ -590,10 +591,16 @@ export async function createHonoApp() {
     });
   });
 
-  // Validate a credential delivered by the launcher. Never disclose one over HTTP.
+  // Local development bootstraps directly; other builds confirm the access link.
   app.get("/api/session-token", (c) => {
     c.header("Cache-Control", "no-store");
     if (HOSTED_MODE) return strictModeResponse(c, "/api/session-token");
+    if (
+      process.env.NODE_ENV === "development" &&
+      isAllowedHost(c.req.header("Host"), [])
+    ) {
+      return c.json({ ok: true, token: getSessionToken() });
+    }
     const authorization = c.req.header("X-MCP-Session-Auth");
     if (
       authorization?.startsWith("Bearer ") &&

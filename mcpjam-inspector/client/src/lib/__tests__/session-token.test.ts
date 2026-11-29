@@ -210,6 +210,32 @@ describe("session-token module", () => {
 
   describe("initializeSessionToken", () => {
     const token = "valid-access-token-with-32-charsxx";
+    it.each([null, "previous-development-session-token"])(
+      "initializes from development bootstrap with saved credential %s",
+      async (previousToken) => {
+        if (previousToken) {
+          localStorage.setItem("mcpjam.local-access", previousToken);
+        }
+        vi.mocked(fetch).mockResolvedValue(
+          new Response(JSON.stringify({ ok: true, token })),
+        );
+
+        expect(await sessionToken.initializeSessionToken()).toBe(token);
+        expect(sessionToken.getAuthHeaders()).toEqual({
+          "X-MCP-Session-Auth": `Bearer ${token}`,
+        });
+        expect(localStorage.getItem("mcpjam.local-access")).toBe(token);
+      },
+    );
+    it("rejects a malformed development bootstrap credential", async () => {
+      vi.mocked(fetch).mockResolvedValue(
+        new Response(JSON.stringify({ ok: true, token: "invalid" })),
+      );
+      await expect(sessionToken.initializeSessionToken()).rejects.toBeInstanceOf(
+        sessionToken.SessionTokenError,
+      );
+      expect(sessionToken.hasSessionToken()).toBe(false);
+    });
     it("confirms a saved credential without acquiring one over HTTP", async () => {
       localStorage.setItem("mcpjam.local-access", token);
       vi.mocked(fetch).mockResolvedValue(

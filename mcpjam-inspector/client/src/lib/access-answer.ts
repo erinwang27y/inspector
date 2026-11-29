@@ -5,6 +5,7 @@
  */
 export interface AccessAnswer {
   ok: boolean;
+  token?: string;
   code?: string;
   /** Media type without parameters, such as `text/html`. */
   contentType?: string;
@@ -21,6 +22,8 @@ export async function readAccessAnswer(
   if (!body) return { ok: false, contentType };
   return {
     ok: "ok" in body && body.ok === true,
+    token:
+      "token" in body && typeof body.token === "string" ? body.token : undefined,
     code:
       "code" in body && typeof body.code === "string" ? body.code : undefined,
     contentType,
