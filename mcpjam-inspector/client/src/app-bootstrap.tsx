@@ -75,6 +75,7 @@ import {
   takeHandoffSignInReturn,
 } from "./lib/server-connection-handoff";
 import { PlanLimitDialogPreview } from "./components/billing/PlanLimitDialogPreview";
+import { JourneysDemoPreview } from "./components/journeys-demo/JourneysDemoPreview";
 import {
   getInitialThemeMode,
   getInitialThemePreset,
@@ -286,6 +287,19 @@ if (isInIframe) {
   root.render(
     <StrictMode>
       <PlanLimitDialogPreview />
+    </StrictMode>,
+  );
+} else if (
+  import.meta.env.DEV &&
+  window.location.pathname.startsWith("/__preview/journeys")
+) {
+  // Dev-only mockup of the Journeys flow with sample data, on the same terms
+  // as the plan-limit harness above: no auth, no backend, DEV builds only.
+  updateThemeMode(getInitialThemeMode());
+  updateThemePreset(getInitialThemePreset());
+  root.render(
+    <StrictMode>
+      <JourneysDemoPreview />
     </StrictMode>,
   );
 } else if (isDebugOAuthCallbackPath(window.location.pathname)) {
