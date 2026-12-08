@@ -278,11 +278,20 @@ export class AgentSessionSocket {
     });
   }
 
+  /** True once `follow(sessionId)` has been registered on this socket. */
+  isFollowing(sessionId: string): boolean {
+    return this.followed.has(sessionId);
+  }
+
   /** Attach to an existing session; replays everything after `afterSeq`. */
   follow(
     sessionId: string,
     afterSeq = 0,
-    options?: { connect?: boolean },
+    options?: {
+      connect?: boolean;
+      mcpServers?: readonly AgentMcpServer[];
+      config?: readonly AgentInitialConfig[];
+    },
   ): void {
     this.followed.set(sessionId, afterSeq);
     if (this.isOpen) {
@@ -290,6 +299,10 @@ export class AgentSessionSocket {
         type: "resume",
         afterSeq,
         ...(options?.connect ? { connect: true } : {}),
+        ...(options?.mcpServers?.length
+          ? { mcpServers: [...options.mcpServers] }
+          : {}),
+        ...(options?.config?.length ? { config: [...options.config] } : {}),
       });
     }
   }

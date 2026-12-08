@@ -105,7 +105,10 @@ export function useLocalAgentComparison(
   suppliedStore?: AgentSessionsStore,
 ): LocalAgentComparisonController {
   const agentSessionsAvailable = useAgentSessionsAvailable();
-  const available = allowed && agentSessionsAvailable;
+  const available =
+    allowed &&
+    (agentSessionsAvailable ||
+      import.meta.env.VITE_MCPJAM_LOCAL_AGENT_SESSIONS_ENABLED === "true");
   const useSelection = selectionStoreFor(agent);
   const saved = useSelection((state) => state.projects[projectId] ?? false);
   const savedSessionId = useSelection(
@@ -128,7 +131,11 @@ export function useLocalAgentComparison(
     () => suppliedStore ?? getAgentSessionsStore(projectId),
     [projectId, suppliedStore],
   );
-  const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot);
+  const subscribe = useCallback(
+    (listener: () => void) => store.subscribeSession(savedSessionId, listener),
+    [savedSessionId, store],
+  );
+  const snapshot = useSyncExternalStore(subscribe, store.getSnapshot);
   const [sendError, setSendError] = useState<string | null>(null);
 
   const entry = savedSessionId

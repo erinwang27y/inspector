@@ -187,6 +187,10 @@ export class AgentSessionManager {
   resumeSession(
     sessionId: string,
     projectId: string,
+    options?: {
+      mcpServers?: readonly AgentMcpServer[];
+      config?: readonly AgentInitialConfig[];
+    },
   ): { session: AgentSessionSummary; started: Promise<void> } {
     const session = this.requireSession(sessionId);
     if (session.projectId !== projectId) {
@@ -219,13 +223,26 @@ export class AgentSessionManager {
         `${session.cwd} is no longer a directory on this machine.`,
       );
     }
-    return this.startConnection(session, [], []);
+    const hasConversation = this.store
+      .readEventsAfter(sessionId, 0)
+      .some(
+        (event) =>
+          event.type === "user_message" ||
+          event.type === "agent_message_chunk",
+      );
+    return this.startConnection(
+      session,
+      options?.mcpServers ?? [],
+      hasConversation ? [] : (options?.config ?? []),
+      !hasConversation,
+    );
   }
 
   private startConnection(
     session: StoredAgentSession,
     mcpServers: readonly AgentMcpServer[],
     config: readonly AgentInitialConfig[] = [],
+    fallbackToNewOnNotFound = false,
   ): { session: AgentSessionSummary; started: Promise<void> } {
     const id = session.id;
     this.record(id, { type: "state_changed", state: "starting" });
@@ -235,6 +252,7 @@ export class AgentSessionManager {
         cli: session.cli,
         cwd: session.cwd,
         resumeSessionId: session.nativeSessionId ?? undefined,
+        fallbackToNewOnNotFound,
         onSessionOpened: (nativeId) =>
           this.store.saveNativeSessionId(id, nativeId),
         onEvent: (event) => {
