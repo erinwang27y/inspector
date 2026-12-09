@@ -140,4 +140,4 @@ python3 scripts/build_mcpmark.py --mcpmark <clone of eval-sys/mcpmark>
 python3 scripts/build_index.py
 ```
 
-See `NOTICE.md` for licenses.
+See `NOTICE.md` for licenses. To add another server family, follow `ADDING_A_SOURCE.md`.
